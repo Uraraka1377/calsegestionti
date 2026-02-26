@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Consulta Clima y Hora</title>
+
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            margin: 0;
+            padding: 20px;
+            display: flex;
+            justify-content: center;
+        }
+
+        .container {
+            width: 90%;
+            max-width: 500px;
+            background: white;
+            padding: 25px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px #0002;
+        }
+
+        h2 {
+            text-align: center;
+        }
+
+        input {
+            width: 100%;
+            padding: 12px;
+            font-size: 16px;
+            margin-bottom: 10px;
+            border: 1px solid #ccc;
+            border-radius: 6px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            background: #0a74da;
+            color: white;
+            font-size: 16px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #065bb5;
+        }
+
+        .weather {
+            margin-top: 20px;
+        }
+
+        .day {
+            border-top: 1px solid #ddd;
+            margin-top: 10px;
+            padding-top: 10px;
+        }
+
+        img.icon {
+            width: 50px;
+            vertical-align: middle;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Consulta Clima y Hora</h2>
+
+        <input type="text" id="ciudad" placeholder="Ingresa una ciudad (ej: Guadalajara)">
+        <button onclick="consultar()">Consultar</button>
+
+        <div id="resultado" class="weather"></div>
+    </div>
+
+
+<script>
+const API_KEY = "5373f02c41eb4a8fa5b173811251811";  // <<<<<<---- REEMPLAZA ESTO
+
+async function consultar() {
+    const ciudad = document.getElementById("ciudad").value.trim();
+    const resultado = document.getElementById("resultado");
+
+    if (!ciudad) {
+        resultado.innerHTML = "<p style='color:red'>Ingresa una ciudad.</p>";
+        return;
+    }
+
+    resultado.innerHTML = "Cargando...";
+
+    try {
+        // URL del clima actual
+        const urlActual = `https://api.weatherapi.com/v1/current.json?key=${API_KEY}&q=${ciudad}&lang=es`;
+        const urlPronostico = `https://api.weatherapi.com/v1/forecast.json?key=${API_KEY}&q=${ciudad}&days=5&lang=es`;
+
+        const [respActual, respPronostico] = await Promise.all([
+            fetch(urlActual),
+            fetch(urlPronostico)
+        ]);
+
+        if (!respActual.ok || !respPronostico.ok) {
+            throw new Error("Error consultando WeatherAPI: " + respActual.status);
+        }
+
+        const datosActual = await respActual.json();
+        const datosForecast = await respPronostico.json();
+
+        // Construimos el HTML
+        let html = `
+            <h3>${datosActual.location.name}, ${datosActual.location.country}</h3>
+            <p><strong>Hora local:</strong> ${datosActual.location.localtime}</p>
+            <p><strong>Temperatura actual:</strong> ${datosActual.current.temp_c} °C</p>
+            <p><strong>Clima actual:</strong> ${datosActual.current.condition.text}
+                <img class="icon" src="https:${datosActual.current.condition.icon}">
+            </p>
+            <h3>Pronóstico de los próximos 5 días:</h3>
+        `;
+
+        datosForecast.forecast.forecastday.forEach(dia => {
+            html += `
+                <div class="day">
+                    <strong>${dia.date}</strong>
+                    <p>Temperatura: ${dia.day.avgtemp_c} °C (min: ${dia.day.mintemp_c} °C, max: ${dia.day.maxtemp_c} °C)</p>
+                    <p>Clima: ${dia.day.condition.text}
+                        <img class="icon" src="https:${dia.day.condition.icon}">
+                    </p>
+                </div>
+            `;
+        });
+
+        resultado.innerHTML = html;
+
+    } catch (error) {
+        resultado.innerHTML = `<p style="color:red">Error: ${error.message}</p>`;
+        console.error(error);
+    }
+}
+</script>
+
+</body>
+</html>
